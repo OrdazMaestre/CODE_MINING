@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cookie Clicker — Edición local</title>
+<style>
+  :root { --bg:#17130f; --panel:#241d17; --panel2:#30261d; --cream:#f6e8c8; --muted:#c6b18d; --gold:#f2c45e; --border:#59432e; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--cream); background:radial-gradient(ellipse at top,#3b2a1d 0%,var(--bg) 60%); font-family:Georgia,"Times New Roman",serif; min-height:100vh; }
+  button { font:inherit; cursor:pointer; }
+  .top { text-align:center; padding:20px 12px 12px; border-bottom:1px solid var(--border); background:#160f0bcc; }
+  h1 { margin:0; color:var(--gold); font-size:clamp(1.8rem,4vw,3rem); text-shadow:0 2px #000; letter-spacing:1px; }
+  .subtitle { color:var(--muted); margin-top:5px; font-size:.95rem; }
+  .stats { display:flex; justify-content:center; flex-wrap:wrap; gap:10px 24px; margin-top:14px; }
+  .stat { min-width:120px; }
+  .stat strong { display:block; font-size:1.25rem; color:#fff2d4; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--muted); font-size:.82rem; }
+  main { max-width:1180px; margin:18px auto; padding:0 14px 28px; }
+  .primary-layout { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:16px; align-items:start; }
+  .shop-column { display:grid; gap:16px; }
+  .secondary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:16px; align-items:start; }
+  .panel { background:linear-gradient(160deg,var(--panel2),var(--panel)); border:1px solid var(--border); border-radius:12px; box-shadow:0 12px 28px #0005; overflow:hidden; }
+  .panel h2 { margin:0; padding:13px 16px; font-size:1.15rem; color:var(--gold); background:#120e0bb0; border-bottom:1px solid var(--border); }
+  .panel summary { cursor:pointer; list-style:none; }
+  .panel summary::-webkit-details-marker { display:none; }
+  .panel summary h2::after { content:"+"; float:right; color:var(--muted); }
+  .panel[open] summary h2::after { content:"−"; }
+  .cookie-area { min-height:450px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:22px 14px; text-align:center; position:relative; overflow:hidden; }
+  .cookie-count { font-size:clamp(1.5rem,3vw,2.2rem); font-weight:bold; }
+  .cookie-label { color:var(--muted); margin-top:4px; }
+  #bigCookie { position:relative; z-index:2; border:0; background:transparent; font-size:clamp(130px,19vw,210px); line-height:1.2; padding:5px; margin:15px 0; filter:drop-shadow(0 12px 7px #0008); transition:transform .08s; user-select:none; touch-action:manipulation; }
+  #bigCookie:hover { transform:scale(1.04) rotate(-2deg); }
+  #bigCookie:active { transform:scale(.92); }
+  .hint { color:var(--muted); font-size:.9rem; }
+  .golden-effect-status { position:absolute; z-index:4; top:14px; left:14px; max-width:190px; padding:9px 12px; border:1px solid #f8d56a; border-radius:9px; color:#fff2d4; background:#4a351feb; box-shadow:0 4px 14px #0008; text-align:left; }
+  .golden-effect-status[hidden] { display:none; }
+  .golden-effect-status strong, .golden-effect-status > span { display:block; }
+  .golden-effect-status strong { color:var(--gold); font-size:.95rem; }
+  .golden-effect-status span { margin-top:3px; font-size:.8rem; line-height:1.35; }
+  .golden-effect-status .effect-time { color:#fff; font-variant-numeric:tabular-nums; font-weight:bold; }
+  .float { position:absolute; pointer-events:none; font-weight:bold; font-size:1.5rem; color:#ffe28a; text-shadow:0 2px 3px #000; animation:floatup .8s ease-out forwards; z-index:3; }
+  @keyframes floatup { from { opacity:1; transform:translateY(0) scale(.9); } to { opacity:0; transform:translateY(-75px) scale(1.15); } }
+  .golden { position:absolute; display:none; right:22px; top:22px; font-size:45px; background:#5b421d; border:2px solid #f8d56a; border-radius:50%; width:66px; height:66px; box-shadow:0 0 25px #f7c84e; animation:glow 1s infinite alternate; }
+  @keyframes glow { to { transform:scale(1.1); box-shadow:0 0 36px #ffdf6b; } }
+  .shop { padding:8px; }
+  /* Cada panel conserva su propio desplazamiento para que la página no sea interminable. */
+  .panel-scroll { max-height:300px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#8a693c #17110d; }
+  .panel-scroll::-webkit-scrollbar { width:10px; }
+  .panel-scroll::-webkit-scrollbar-track { background:#17110d; border-radius:8px; }
+  .panel-scroll::-webkit-scrollbar-thumb { background:#8a693c; border:2px solid #17110d; border-radius:8px; }
+  .panel-scroll .shop-note { position:sticky; top:0; z-index:2; background:var(--panel); }
+  .upgrades-scroll { max-height:174px; overflow-x:auto; overflow-y:hidden; }
+  .upgrades-scroll::-webkit-scrollbar { height:10px; }
+  .upgrades { display:flex; flex-wrap:nowrap; gap:8px; padding:10px; width:max-content; min-width:100%; }
+  .upgrades .upgrade { flex:0 0 180px; min-height:120px; }
+  .panel-scroll .achievement-grid { padding:8px; }
+  .panel-scroll .level-row:first-child, .panel-scroll .kitten-row:first-child { border-top:0; }
+  .panel-scroll .level-row { padding:7px 0; }
+  .panel-scroll .upgrade { min-height:76px; padding:8px; }
+  .panel-scroll .achievement { padding:7px; }
+  .panel-scroll .achievement small { font-size:.76rem; }
+  .panel-scroll .kitten-row { padding:7px 0; }
+  .section-note { padding:8px 12px; color:var(--muted); font-size:.82rem; border-bottom:1px solid var(--border); }
+
+  .shop-note { color:var(--muted); font-size:.88rem; padding:5px 8px 10px; }
+  .building { width:100%; display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:10px; align-items:center; text-align:left; color:var(--cream); background:#211912; border:1px solid #493624; border-radius:9px; padding:10px; margin-bottom:7px; transition:background .12s,border-color .12s; }
+  .building:hover:not(:disabled) { background:#3b2a1b; border-color:var(--gold); }
+  .building:disabled { opacity:.48; cursor:not-allowed; }
+  .building .emoji { font-size:32px; text-align:center; }
+  .building .name { font-weight:bold; font-size:1rem; }
+  .building .desc { color:var(--muted); font-size:.78rem; margin-top:3px; }
+  .building .cost { text-align:right; white-space:nowrap; color:#f4d58d; font-size:.9rem; }
+  .building .owned { color:var(--muted); font-size:.78rem; margin-top:4px; }
+  .building .cost small { display:block; color:var(--muted); margin-top:4px; }
+  .purchase-controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 8px 12px; }
+  .purchase-controls label { color:var(--cream); font-size:.9rem; }
+  .purchase-controls select { color:var(--cream); background:#211912; border:1px solid #8a693c; border-radius:6px; padding:7px 10px; font:inherit; }
+  .upgrade-note { line-height:1.5; }
+  .upgrade { background:#211912; border:1px solid #60482e; color:var(--cream); border-radius:8px; padding:10px; text-align:left; min-height:90px; }
+  .upgrade:disabled { opacity:.4; cursor:not-allowed; }
+  .upgrade:not(:disabled):hover { border-color:var(--gold); background:#3b2a1b; }
+  .upgrade strong { display:block; color:var(--gold); margin-bottom:5px; }
+  .upgrade small { color:var(--muted); display:block; }
+  .bottom { max-width:1180px; margin:-12px auto 24px; padding:0 14px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+  .utility { background:#2c2118; color:var(--cream); border:1px solid var(--border); padding:9px 13px; border-radius:8px; }
+  .utility:hover { background:#473321; }
+  .message { min-height:24px; text-align:center; color:var(--gold); padding:0 12px 12px; }
+  .progress { height:10px; background:#100c09; border:1px solid var(--border); border-radius:99px; overflow:hidden; margin-top:5px; }
+  .progress div { height:100%; width:0%; background:linear-gradient(90deg,#75b84d,#d7ed78); transition:width .3s; }
+  .level-row { display:flex; align-items:center; justify-content:space-between; gap:10px; border-top:1px solid #4b3827; padding:8px 0; }
+  .small-btn { background:#4a351f; border:1px solid #8a693c; border-radius:6px; color:var(--cream); padding:6px 9px; white-space:nowrap; }
+  .small-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .achievement-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:7px; }
+  .achievement { padding:9px; border:1px solid #57422d; border-radius:7px; background:#1b1510; }
+  .achievement.unlocked { border-color:#8eaa54; background:#26301a; }
+  .achievement strong { display:block; color:var(--gold); }
+  .achievement small { display:block; color:var(--muted); margin-top:3px; }
+  .kitten-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-top:1px solid #4b3827; }
+  .golden.red { background:#651e18; border-color:#ff7b68; box-shadow:0 0 25px #f75b4e; }
+  :focus-visible { outline:3px solid #ffe28a; outline-offset:3px; }
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+  }
+  @media (max-width:720px) { .primary-layout, .secondary-grid { grid-template-columns:1fr; gap:10px; } main { margin:10px auto; } .secondary-grid { margin-top:10px; } .cookie-area { min-height:300px; } #bigCookie { font-size:165px; } .panel-scroll { max-height:260px; } .stats { gap:8px 12px; } .stat { min-width:100px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>🍪 COOKIE CLICKER</h1>
+  <div class="subtitle">Una pequeña fábrica de galletas · edición local sin conexión</div>
+  <div class="stats">
+    <div class="stat"><strong id="total">0</strong><span>Galletas en el banco</span></div>
+    <div class="stat"><strong id="cps">0</strong><span>Galletas por segundo</span></div>
+    <div class="stat"><strong id="baked">0</strong><span>Galletas horneadas en total</span></div>
+    <div class="stat"><strong id="lumps">0</strong><span>Sugar lumps</span></div>
+    <div class="stat"><strong id="milk">0%</strong><span>Leche por logros</span></div>
+    <div class="stat"><strong id="goldenStat">0</strong><span>Galletas doradas</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="primary-layout">
+  <section class="panel">
+    <h2>Tu galleta</h2>
+    <div class="cookie-area" id="cookieArea">
+      <div class="golden-effect-status" id="goldenEffectStatus" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <strong>⚡ Frenesí activo</strong>
+        <span>Producción global x7</span>
+        <span class="effect-time">Tiempo restante: <span id="goldenEffectTime">00:30</span></span>
+      </div>
+      <button class="golden" id="golden" title="¡Galleta dorada!" aria-label="Atrapar galleta dorada">✨</button>
+      <div class="cookie-count" id="bigCount">0</div>
+      <div class="cookie-label">galletas</div>
+      <button id="bigCookie" aria-label="Hornear una galleta">🍪</button>
+      <div class="hint">Haz clic en la galleta para hornear</div>
+    </div>
+  </section>
+
+  <div class="shop-column">
+  <section class="panel">
+    <h2>Mejoras</h2>
+    <div class="shop-note" style="padding:12px 14px 0">Las mejoras aumentan tu producción o el valor de cada clic. Las disponibles se muestran primero.</div>
+    <div class="shop-note upgrade-note" id="upgradeNote"></div>
+    <div class="panel-scroll upgrades-scroll" style="max-height:174px" aria-label="Mejoras disponibles; desplázate horizontalmente para verlas todas"><div class="upgrades" id="upgrades"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Edificios</h2>
+    <div class="shop">
+      <div class="shop-note">Compra edificios para producir galletas automáticamente. El coste mostrado corresponde a toda la compra.</div>
+      <div class="purchase-controls">
+        <label for="purchaseAmount">Comprar cantidad:</label>
+        <select id="purchaseAmount" aria-label="Cantidad de edificios a comprar">
+          <option value="1">x1</option>
+          <option value="10">x10</option>
+          <option value="100">x100</option>
+          <option value="max">Máximo asequible</option>
+        </select>
+      </div>
+      <div class="panel-scroll" style="max-height:390px"><div id="buildings"></div></div>
+    </div>
+  </section>
+
+  </div>
+  </div>
+
+  <div class="secondary-grid">
+  <details class="panel secondary-panel">
+    <summary><h2>Progreso</h2></summary>
+    <div style="padding:14px 16px;line-height:1.8">
+      <div>Edificios comprados: <strong id="buildingTotal">0</strong></div>
+      <div>Galletas conseguidas por clic: <strong id="clickPower">1</strong></div>
+      <div>Galletas doradas atrapadas: <strong id="goldenCount">0</strong></div>
+      <div style="color:var(--muted);font-size:.88rem;margin-top:8px">Consejo: las galletas doradas aparecen de vez en cuando y te dan una recompensa.</div>
+    </div>
+  </details>
+
+  <details class="panel secondary-panel">
+    <summary><h2>🌱 Sugar lumps y niveles</h2></summary>
+    <div style="padding:10px 12px;line-height:1.65">
+      <div>Próximo sugar lump: <strong id="lumpProgress">0%</strong></div>
+      <div class="progress" role="progressbar" aria-label="Progreso del próximo sugar lump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lumpBar"></div></div>
+      <div style="color:var(--muted);font-size:.88rem;margin:8px 0 12px">Maduran en 4 horas. Gasta lumps para subir niveles de edificios.</div>
+      <div class="panel-scroll" style="max-height:250px"><div id="levels"></div></div>
+    </div>
+  </details>
+
+  <details class="panel secondary-panel">
+    <summary><h2>🐱 Leche y gatitos</h2></summary>
+    <div style="padding:10px 12px;line-height:1.65">
+      <div>Leche actual: <strong id="milkDetail">0%</strong></div>
+      <div>Multiplicador de gatitos: <strong id="kittenBonus">x1,00</strong></div>
+      <div style="color:var(--muted);font-size:.88rem;margin:8px 0 12px">Cada logro da +1% de producción global y +4% de leche. Las mejoras de gatitos convierten la leche en producción extra.</div>
+      <div class="panel-scroll" style="max-height:250px"><div id="kittenUpgrades"></div></div>
+    </div>
+  </details>
+
+  <details class="panel secondary-panel">
+    <summary><h2>🌱 Jardín de galletas</h2></summary>
+    <div style="padding:10px 12px;line-height:1.65">
+      <div>Semillas plantadas: <strong id="seedsPlanted">0</strong> · Cosechas: <strong id="harvests">0</strong></div>
+      <div style="color:var(--muted);font-size:.88rem;margin:6px 0 10px">Planta una semilla por 1.000 galletas. Solo se cultiva trigo de panadero. Cosechar da galletas y tiene un 5% de probabilidad de desbloquear una mejora permanente (+5% producción).</div>
+      <div class="panel-scroll" style="max-height:250px"><div id="garden" class="achievement-grid"></div></div>
+    </div>
+  </details>
+  <details class="panel secondary-panel">
+    <summary><h2>🏆 Logros</h2></summary>
+    <div style="padding:14px 16px">
+      <div id="achievementSummary" style="margin-bottom:10px;color:var(--muted)"></div>
+      <div class="panel-scroll" style="max-height:320px"><div id="achievements" class="achievement-grid"></div></div>
+    </div>
+  </details>
+  </div>
+</main>
+
+<div class="message" id="message" role="status" aria-live="polite"></div>
+<div class="bottom">
+  <button class="utility" id="saveBtn">💾 Guardar ahora</button>
+  <button class="utility" id="exportBtn">Exportar partida</button>
+  <button class="utility" id="importBtn">Importar partida</button>
+  <button class="utility" id="resetBtn">Reiniciar partida</button>
+</div>
+
+<script>
+(() => {
+  const buildings = [
+    { id:'cursor', name:'Cursor', emoji:'👆', base:15, cps:0.1, desc:'Hace clic por ti.' },
+    { id:'grandma', name:'Abuela', emoji:'👵', base:100, cps:1, desc:'Una abuela muy trabajadora.' },
+    { id:'farm', name:'Granja', emoji:'🌾', base:1100, cps:8, desc:'Cultiva ingredientes deliciosos.' },
+    { id:'mine', name:'Mina', emoji:'⛏️', base:12000, cps:47, desc:'Extrae chocolate de las profundidades.' },
+    { id:'factory', name:'Fábrica', emoji:'🏭', base:130000, cps:260, desc:'Producción industrial de galletas.' },
+    { id:'bank', name:'Banco', emoji:'🏦', base:1400000, cps:1400, desc:'Invierte tus galletas sabiamente.' },
+    { id:'temple', name:'Templo', emoji:'🏛️', base:20000000, cps:7800, desc:'Rituales para invocar más galletas.' },
+    { id:'wizard', name:'Torre de magos', emoji:'🧙', base:330000000, cps:44000, desc:'Magia, harina y un poco de caos.' },
+    { id:'shipment', name:'Nave espacial', emoji:'🚀', base:5100000000, cps:260000, desc:'Trae ingredientes desde planetas lejanos.' },
+    { id:'alchemy', name:'Laboratorio de alquimia', emoji:'⚗️', base:75000000000, cps:1600000, desc:'Transmuta materia en galletas.' },
+    { id:'portal', name:'Portal', emoji:'🌀', base:1000000000000, cps:10000000, desc:'Abre una puerta a una dimensión de galletas.' },
+    { id:'timemachine', name:'Máquina del tiempo', emoji:'⏳', base:14000000000000, cps:65000000, desc:'Trae galletas del pasado.' },
+    { id:'antimatter', name:'Condensador de antimateria', emoji:'⚛️', base:170000000000000, cps:430000000, desc:'Convierte antimateria en masa de galletas.' },
+    { id:'prism', name:'Prisma', emoji:'💎', base:2100000000000000, cps:2900000000, desc:'Transforma la luz en galletas.' },
+    { id:'chancemaker', name:'Fábrica de suerte', emoji:'🎰', base:26000000000000000, cps:21000000000, desc:'La probabilidad juega a tu favor.' },
+    { id:'fractal', name:'Motor fractal', emoji:'🧩', base:310000000000000000, cps:150000000000, desc:'Las galletas generan más galletas.' },
+    { id:'javascript', name:'Consola JavaScript', emoji:'💻', base:7100000000000000000, cps:1100000000000, desc:'Ejecuta código que hornea realidad.' },
+    { id:'idleverse', name:'Universo inactivo', emoji:'🌌', base:120000000000000000000, cps:8300000000000, desc:'Extrae galletas de universos alternativos.' },
+    { id:'cortex', name:'Panadería de corteza', emoji:'🧠', base:1300000000000000000000, cps:64000000000000, desc:'Una mente cósmica diseña nuevas recetas.' },
+    { id:'you', name:'Tú', emoji:'🧑‍🍳', base:14000000000000000000000, cps:510000000000000, desc:'Tú mismo te conviertes en una fábrica de galletas.' }
+  ];
+  const upgrades = [
+    { id:'strongFinger', name:'Dedo reforzado', desc:'+1 galleta por clic', cost:100, apply:s=>{s.clickPower+=1;} },
+    { id:'ironFinger', name:'Dedo de hierro', desc:'+4 galletas por clic', cost:500, apply:s=>{s.clickPower+=4;} },
+    { id:'grandmaRecipe', name:'Receta familiar', desc:'Las abuelas producen x2', cost:1000, apply:s=>{s.multipliers.grandma*=2;} },
+    { id:'cursorBoost', name:'Cursores rápidos', desc:'Los cursores producen x2', cost:2000, apply:s=>{s.multipliers.cursor*=2;} },
+    { id:'farmBoost', name:'Fertilizante especial', desc:'Las granjas producen x2', cost:12000, apply:s=>{s.multipliers.farm*=2;} },
+    { id:'factoryBoost', name:'Horno de alta presión', desc:'Las fábricas producen x2', cost:150000, apply:s=>{s.multipliers.factory*=2;} },
+    { id:'goldenLuck', name:'Suerte dorada', desc:'Las galletas doradas dan x3', cost:50000, apply:s=>{s.goldenMultiplier=3;} },
+    { id:'superFinger', name:'Clic legendario', desc:'Duplica tu poder de clic', cost:250000, apply:s=>{s.clickPower*=2;} },
+    { id:'mineBoost', name:'Picos de diamante', desc:'Las minas producen x2', cost:300000, apply:s=>{s.multipliers.mine*=2;} },
+    { id:'bankBoost', name:'Interés compuesto', desc:'Los bancos producen x2', cost:3000000, apply:s=>{s.multipliers.bank*=2;} },
+    { id:'templeBoost', name:'Rituales mejorados', desc:'Los templos producen x2', cost:40000000, apply:s=>{s.multipliers.temple*=2;} },
+    { id:'wizardBoost', name:' grimorio de galletas', desc:'Las torres de magos producen x2', cost:500000000, apply:s=>{s.multipliers.wizard*=2;} },
+    { id:'grandmaOven', name:'Hornos para abuelas', desc:'Las abuelas producen x2 (otra mejora)', cost:25000, apply:s=>{s.multipliers.grandma*=2;} },
+    { id:'farmIrrigation', name:'Riego automatizado', desc:'Las granjas producen x2 (otra mejora)', cost:90000, apply:s=>{s.multipliers.farm*=2;} },
+    { id:'factoryRobots', name:'Robots pasteleros', desc:'Las fábricas producen x2 (otra mejora)', cost:900000, apply:s=>{s.multipliers.factory*=2;} }
+  ];
+  // Diez mejoras permanentes específicas para cada uno de los 20 edificios.
+  buildings.forEach((b, i) => {
+    Array.from({length:10}, (_,i)=>i+1).forEach((tier) => {
+      const id = `buildingUpgrade_${b.id}_${tier}`;
+      upgrades.push({
+        id, name: `${b.name}: mejora ${tier}`, desc: `Multiplica x2 la producción de ${b.name.toLowerCase()}`,
+        cost: Math.ceil(b.base * Math.pow(10, tier)),
+        apply: s => { s.multipliers[b.id] = (s.multipliers[b.id] || 1) * 2; }
+      });
+    });
+  });
+  const kittenUpgrades = [
+    {id:'kitten1', name:'Gatito ayudante', cost:10000, factor:0.10, desc:'La leche aumenta la producción un 10% de su valor'},
+    {id:'kitten2', name:'Gatito trabajador', cost:1000000, factor:0.20, desc:'La leche aumenta la producción un 20% de su valor'},
+    {id:'kitten3', name:'Gatito celestial', cost:100000000, factor:0.30, desc:'La leche aumenta la producción un 30% de su valor', unlock:10},
+    {id:'kitten4', name:'Gatito supervisor', cost:10000000000, factor:0.35, desc:'Mejora el efecto de la leche', unlock:20},
+    {id:'kitten5', name:'Gatito ingeniero', cost:1000000000000, factor:0.40, desc:'Mejora el efecto de la leche', unlock:30},
+    {id:'kitten6', name:'Gatito contable', cost:100000000000000, factor:0.45, desc:'Mejora el efecto de la leche', unlock:40},
+    {id:'kitten7', name:'Gatito estratega', cost:10000000000000000, factor:0.50, desc:'Mejora el efecto de la leche', unlock:50},
+    {id:'kitten8', name:'Gatito cósmico', cost:1000000000000000000, factor:0.60, desc:'El gatito definitivo; exprime cada gota de leche', unlock:75}
+  ];
+  const achievements = [
+    {id:'firstCookie', name:'La primera', desc:'Hornea tu primera galleta', test:s=>s.baked>=1},
+    {id:'hundred', name:'Docena larga', desc:'Hornea 100 galletas', test:s=>s.baked>=100},
+    {id:'thousand', name:'Pequeña panadería', desc:'Hornea 1.000 galletas', test:s=>s.baked>=1000},
+    {id:'million', name:'Millonario de harina', desc:'Hornea 1 millón de galletas', test:s=>s.baked>=1e6},
+    {id:'tenBuildings', name:'Equipo de producción', desc:'Compra 10 edificios en total', test:s=>buildings.reduce((n,b)=>n+(s.owned[b.id]||0),0)>=10},
+    {id:'allTypes', name:'Diversificación', desc:'Compra al menos uno de cada edificio', test:s=>buildings.every(b=>(s.owned[b.id]||0)>=1)},
+    {id:'golden1', name:'¡Brilla, galletita!', desc:'Atrapa una galleta dorada', test:s=>(s.goldenCountTotal||s.goldenCount||0)>=1},
+    {id:'lump1', name:'Dulce maduración', desc:'Consigue un sugar lump', test:s=>(s.lumpsHarvested||s.sugarLumps||0)>=1},
+    {id:'level3', name:'Pastelería de nivel', desc:'Sube un edificio al nivel 3', test:s=>Object.values(s.levels||{}).some(v=>v>=3)},
+    {id:'gardenPlant', name:'Manos a la tierra', desc:'Planta tu primera semilla', test:s=>(s.garden?.planted||0)>=1},
+    {id:'gardenHarvest', name:'De la tierra al horno', desc:'Cosecha tu primera planta', test:s=>(s.garden?.harvested||0)>=1},
+    {id:'gardenFull', name:'Jardín completo', desc:'Llena los seis espacios del jardín', test:s=>(s.garden?.plots||[]).length===6 && s.garden.plots.every(p=>p!==null)}
+  ];
+  const addAchievement = a => { if(!achievements.some(x=>x.id===a.id)) achievements.push(a); };
+  // Escaleras de logros inspiradas en las categorías del Cookie Clicker original.
+  [1,10,25,50,100,150,200,300,400,500,600,700].forEach(n=>{
+    addAchievement({id:'building_total_'+n,name:'Constructores x'+n,desc:'Posee '+n+' edificios en total',test:s=>buildings.reduce((v,b)=>v+(s.owned[b.id]||0),0)>=n});
+  });
+  buildings.forEach(b=>{
+    [1,10,25,50,100,150,200,300,400,500,750,1000].forEach(n=>{
+      addAchievement({id:'own_'+b.id+'_'+n,name:b.name+': '+n,desc:'Posee '+n+' '+b.name.toLowerCase()+'(s)',test:s=>(s.owned[b.id]||0)>=n});
+    });
+    [1,10,50,100,500,1000,5000].forEach(n=>{
+      addAchievement({id:'cps_'+b.id+'_'+n,name:'Producción de '+b.name+' '+n,desc:'Este edificio aporta al menos '+n+' galletas por segundo',test:s=>(s.owned[b.id]||0)*b.cps*(s.multipliers[b.id]||1)*(1+((s.levels||{})[b.id]||0)*.1)>=n});
+    });
+    for(let n=1;n<=20;n++) {
+      addAchievement({id:'level_'+b.id+'_'+n,name:b.name+' nivel '+n,desc:'Sube '+b.name.toLowerCase()+' al nivel '+n,test:s=>((s.levels||{})[b.id]||0)>=n});
+    }
+  });
+  // Logros específicos por mejoras permanentes compradas de cada edificio.
+  buildings.forEach(b=>{
+    Array.from({length:10},(_,i)=>i+1).forEach(n=>addAchievement({id:'building_upgrade_count_'+b.id+'_'+n,name:b.name+': '+n+' mejoras',desc:'Compra '+n+' mejoras permanentes de '+b.name.toLowerCase(),test:s=>(s.boughtUpgrades||[]).filter(id=>id.startsWith('buildingUpgrade_'+b.id+'_')).length>=n}));
+  });
+  [5,10,15,20].forEach(n=>addAchievement({id:'garden_permanent_'+n,name:'Jardinero legendario '+n,desc:'Desbloquea '+n+' mejoras permanentes del jardín',test:s=>(s.garden?.permanentUpgrades||0)>=n}));
+  [1,10,100,1000,10000,100000,1000000,1e7,1e8,1e9,1e10,1e12,1e15,1e18].forEach(n=>{
+    addAchievement({id:'baked_'+n,name:'Horno histórico: '+n.toLocaleString('es-ES'),desc:'Hornea '+n.toLocaleString('es-ES')+' galletas en total',test:s=>s.baked>=n});
+  });
+  [1,10,100,1000,10000,100000,1e6,1e8,1e10,1e12,1e15,1e18].forEach(n=>{
+    addAchievement({id:'cps_total_'+n,name:'Ritmo de producción: '+n.toLocaleString('es-ES')+'/s',desc:'Alcanza '+n.toLocaleString('es-ES')+' galletas por segundo',test:s=>buildings.reduce((v,b)=>v+(s.owned[b.id]||0)*b.cps*(s.multipliers[b.id]||1)*(1+((s.levels||{})[b.id]||0)*.1),0)>=n});
+  });
+  [1,10,25,50,100,250,500,777,1000,2500,5000,7777].forEach(n=>{
+    addAchievement({id:'golden_'+n,name:'Cazador dorado '+n,desc:'Atrapa '+n+' galletas doradas',test:s=>(s.goldenCountTotal||s.goldenCount||0)>=n});
+  });
+  [1,10,50,100,500,1000,5000].forEach(n=>{
+    addAchievement({id:'clicks_'+n,name:'Dedo incansable '+n,desc:'Haz '+n+' clics en la galleta grande',test:s=>(s.clicks||0)>=n});
+  });
+  [1,7,30,100,365].forEach(n=>{
+    addAchievement({id:'lumps_'+n,name:'Azúcar acumulada '+n,desc:'Consigue '+n+' sugar lumps en total',test:s=>(s.lumpsHarvested||0)>=n});
+  });
+  [1,10,25,50,100,250,500].forEach(n=>{
+    addAchievement({id:'upgrades_'+n,name:'Coleccionista de mejoras '+n,desc:'Compra '+n+' mejoras permanentes',test:s=>(s.boughtUpgrades||[]).length+(s.kittenBought||[]).length>=n});
+  });  const freshState = () => ({
+    cookies:0, baked:0, clickPower:1, owned:{}, boughtUpgrades:[],
+    multipliers:Object.fromEntries(buildings.map(b=>[b.id,1])),
+    goldenMultiplier:1, goldenCount:0, lastSave:Date.now(),
+    sugarLumps:0, lumpProgress:0, lastLumpTick:Date.now(), levels:{}, unlockedAchievements:[],
+    kittenBought:[], goldenBuffUntil:0, goldenBuffMultiplier:1,
+    clicks:0, clickedCookies:0, goldenCountTotal:0, lumpsHarvested:0,
+    garden:{plots:[null,null,null,null,null,null], planted:0, harvested:0, permanentUpgrades:0}
+  });
+  let state = freshState();
+  let lastTick = Date.now();
+  let goldenTimeout = null;
+  const $ = id => document.getElementById(id);
+  const fmt = n => {
+    if (!Number.isFinite(n)) return '∞';
+    if (n < 1000) return (Math.floor(n*10)/10).toLocaleString('es-ES');
+    const units = [
+      '', ' mil', ' millones', ' billones', ' trillones', ' cuatrillones',
+      ' quintillones', ' sextillones', ' septillones', ' octillones',
+      ' nonillones', ' decillones', ' undecillones', ' duodecillones',
+      ' tredecillones', ' cuatordecillones', ' quindecillones',
+      ' sexdecillones', ' septendecillones', ' octodecillones',
+      ' novendecillones', ' vigintillones'
+    ];
+    let i=0; while(n>=1000 && i<units.length-1){n/=1000;i++;}
+    return (n>=100 ? n.toFixed(0) : n>=10 ? n.toFixed(1) : n.toFixed(2)).replace('.',',')+units[i];
+  };
+  const owned = id => state.owned[id] || 0;
+  let purchaseAmount = '1';
+  function buildingBundle(building, quantity) {
+    const maxPurchase = quantity === 'max';
+    const requested = maxPurchase ? Infinity : Number(quantity);
+    let count = 0, total = 0;
+    while(count < requested) {
+      const unitCost = Math.ceil(building.base * Math.pow(1.15, owned(building.id) + count));
+      if(!Number.isFinite(unitCost) || (maxPurchase && total + unitCost > state.cookies)) break;
+      total += unitCost;
+      count++;
+    }
+    return {count, total};
+  }
+  const milkPercent = () => (state.unlockedAchievements || []).length * 4;
+  const achievementProductionMultiplier = () => 1 + (state.unlockedAchievements || []).length * 0.01;
+  const gardenMultiplier = () => 1 + ((state.garden && state.garden.permanentUpgrades) || 0) * 0.05;
+  const kittenMultiplier = () => {
+    return kittenUpgrades.filter(k=>(state.kittenBought||[]).includes(k.id)).reduce((mult,k)=>mult*(1+(milkPercent()/100)*k.factor),1);
+  };
+  const globalProductionMultiplier = () => kittenMultiplier() * achievementProductionMultiplier() * gardenMultiplier() * (state.goldenBuffUntil>Date.now()?state.goldenBuffMultiplier:1);
+  const cps = () => buildings.reduce((sum,b)=>sum + owned(b.id)*b.cps*(state.multipliers[b.id]||1)*(1+((state.levels||{})[b.id]||0)*0.10),0) * globalProductionMultiplier();
+  function say(msg) { $('message').textContent=msg; }
+  function gain(amount) { state.cookies+=amount; state.baked+=amount; }
+  function renderBuildings() {
+    $('buildings').innerHTML = buildings.map(b => {
+      const bundle=buildingBundle(b,purchaseAmount);
+      const can=bundle.count>0 && (purchaseAmount==='max' || bundle.count===Number(purchaseAmount)) && state.cookies>=bundle.total;
+      const amountLabel=purchaseAmount==='max'?(bundle.count?'x'+bundle.count:'Máximo'):'x'+purchaseAmount;
+      const nextCost=Math.ceil(b.base*Math.pow(1.15,owned(b.id)));
+      const totalCost=purchaseAmount==='max' && !bundle.count?nextCost:bundle.total;
+      const production=b.cps*(state.multipliers[b.id]||1)*(1+((state.levels||{})[b.id]||0)*0.10)*globalProductionMultiplier()*bundle.count;
+      return `<button class="building" data-building="${b.id}" aria-label="Comprar ${amountLabel} ${b.name} por ${fmt(totalCost)} galletas" ${can?'':'disabled'}>
+        <span class="emoji">${b.emoji}</span>
+        <span><span class="name">${b.name}</span><div class="desc">${b.desc}</div><div class="owned">Tienes: ${owned(b.id)} · +${fmt(b.cps*(state.multipliers[b.id]||1)*(1+((state.levels||{})[b.id]||0)*0.10)*globalProductionMultiplier())}/s cada uno</div></span>
+        <span class="cost">${amountLabel} · ${fmt(totalCost)} 🍪<small>+${fmt(production)} galletas/s</small></span>
+      </button>`;
+    }).join('');
+  }
+  function renderUpgrades() {
+    // Enseña solo mejoras no compradas que ya se pueden pagar o están a unos 90 s de producción.
+    // El pequeño margen inicial permite descubrir las primeras mejoras incluso con CPS=0.
+    const boughtIds = new Set(state.boughtUpgrades || []);
+    const budget = state.cookies + Math.max(2000, cps() * 90);
+    const visible = upgrades
+      .filter(u => !boughtIds.has(u.id) && u.cost <= budget)
+      .sort((a,b) => a.cost-b.cost)
+      .slice(0, 12);
+    const remaining=upgrades
+      .filter(u => !boughtIds.has(u.id) && !visible.includes(u))
+      .sort((a,b) => a.cost-b.cost);
+    $('upgradeNote').textContent=remaining.length
+      ? `${remaining.length} mejoras más por descubrir. La siguiente: ${remaining[0].name} — ${fmt(remaining[0].cost)} 🍪 (te faltan ${fmt(Math.max(0,remaining[0].cost-state.cookies))}).`
+      : 'Ya tienes a la vista todas las mejoras pendientes.';
+    $('upgrades').innerHTML = visible.length ? visible.map(u => {
+      const can=state.cookies>=u.cost;
+      return `<button class="upgrade" data-upgrade="${u.id}" ${can?'':'disabled'}>
+        <strong>${u.name}</strong><small>${u.desc}</small><small style="margin-top:7px;color:#f4d58d">${fmt(u.cost)} 🍪${can?' · ¡Disponible!':''}</small>
+      </button>`;
+    }).join('') : '<div class="section-note">No hay mejoras cercanas. Sigue produciendo galletas y aparecerán aquí automáticamente.</div>';
+  }
+  function renderHud() {
+    $('total').textContent=fmt(state.cookies);
+    $('bigCount').textContent=fmt(state.cookies);
+    $('cps').textContent=fmt(cps());
+    $('baked').textContent=fmt(state.baked);
+    $('buildingTotal').textContent=buildings.reduce((s,b)=>s+owned(b.id),0);
+    $('clickPower').textContent=fmt(state.clickPower);
+    $('goldenCount').textContent=state.goldenCount;
+    $('lumps').textContent=state.sugarLumps || 0;
+    $('milk').textContent=milkPercent()+'%';
+    $('milkDetail').textContent=milkPercent()+'%';
+    $('kittenBonus').textContent='x'+kittenMultiplier().toFixed(2).replace('.',',');
+    const progress=Math.min(100,((state.lumpProgress||0)/14400)*100);
+    $('lumpProgress').textContent=progress.toFixed(1).replace('.',',')+'%';
+    $('lumpBar').style.width=progress+'%';
+    $('lumpBar').parentElement.setAttribute('aria-valuenow',progress.toFixed(1));
+    $('goldenStat').textContent=state.goldenCountTotal||state.goldenCount||0;
+    $('seedsPlanted').textContent=state.garden?.planted||0;
+    $('harvests').textContent=state.garden?.harvested||0;
+    const effectRemaining=Math.max(0,Math.ceil(((state.goldenBuffUntil||0)-Date.now())/1000));
+    $('goldenEffectStatus').hidden=effectRemaining===0;
+    if(effectRemaining>0) {
+      const minutes=Math.floor(effectRemaining/60);
+      const seconds=effectRemaining%60;
+      $('goldenEffectTime').textContent=String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0');
+    }
+  }
+  function render() {
+    renderHud();
+    renderBuildings(); renderUpgrades(); renderLevels(); renderKittens(); renderAchievements(); renderGarden();
+  }
+  function renderGarden() {
+    const plots=state.garden?.plots||[null,null,null,null,null,null];
+    $('garden').innerHTML=plots.map((plot,i)=>{
+      if(!plot) return `<div class="achievement"><strong>🟫 Parcela ${i+1}</strong><small>Vacía</small><button class="small-btn" data-plant="${i}" ${state.cookies<1000?'disabled':''}>Plantar (1.000 🍪)</button></div>`;
+      const ready=Date.now()>=plot.readyAt;
+      return `<div class="achievement ${ready?'unlocked':''}"><strong>${ready?'🌼':'🌱'} ${plot.name}</strong><small>${ready?'¡Lista para cosechar!':'Creciendo...'}</small><button class="small-btn" data-harvest="${i}" ${ready?'':'disabled'}>Cosechar</button></div>`;
+    }).join('');
+  }
+  $('garden').addEventListener('click',e=>{
+    const plant=e.target.closest('[data-plant]');
+    const harvest=e.target.closest('[data-harvest]');
+    if(plant){
+      const i=Number(plant.dataset.plant);
+      if(state.cookies<1000 || state.garden.plots[i]) return;
+      state.cookies-=1000;
+      const seed={name:'Trigo de panadero',emoji:'🌾'};
+      state.garden.plots[i]={name:seed.name,emoji:seed.emoji,readyAt:Date.now()+60000+Math.random()*60000};
+      state.garden.planted=(state.garden.planted||0)+1;
+      say('Has plantado '+seed.name+'. Madurará en 1–2 minutos.');
+      checkAchievements();render();
+    } else if(harvest){
+      const i=Number(harvest.dataset.harvest), plot=state.garden.plots[i];
+      if(!plot || Date.now()<plot.readyAt)return;
+      const reward=Math.max(500,cps()*30);
+      gain(reward);state.garden.plots[i]=null;state.garden.harvested=(state.garden.harvested||0)+1;
+      let message='¡Cosecha! Has conseguido '+fmt(reward)+' galletas.';
+      if(Math.random()<0.05){state.garden.permanentUpgrades=(state.garden.permanentUpgrades||0)+1;message+=' ¡Mejora permanente del jardín! +5% producción global.';}
+      say(message);
+      checkAchievements();render();
+    }
+  });
+  function renderLevels() {
+    $('levels').innerHTML = buildings.map(b => {
+      const level=(state.levels||{})[b.id]||0, price=level+1;
+      const can=(state.sugarLumps||0)>=price && owned(b.id)>0 && level<20;
+      return `<div class="level-row"><span><strong>${b.emoji} ${b.name}</strong><br><small>Nivel ${level}/20 · +${level*10}% producción</small></span><button class="small-btn" data-level="${b.id}" ${can?'':'disabled'}>${level>=20?'Nivel máximo':`Subir (${price} lump${price===1?'':'s'})`}</button></div>`;
+    }).join('');
+  }
+  function renderKittens() {
+    $('kittenUpgrades').innerHTML=kittenUpgrades.map(k=>{
+      const bought=(state.kittenBought||[]).includes(k.id), unlocked=(state.unlockedAchievements||[]).length >= (k.unlock||0), can=state.cookies>=k.cost && unlocked;
+      return `<div class="kitten-row"><span><strong>🐱 ${k.name}</strong><br><small style="color:var(--muted)">${k.desc}</small><small style="color:var(--muted)">Requiere ${k.unlock||0} logros</small></span><button class="small-btn" data-kitten="${k.id}" ${bought||!can?'disabled':''}>${bought?'Comprado':fmt(k.cost)+' 🍪'}</button></div>`;
+    }).join('');
+  }
+  function renderAchievements() {
+    $('achievementSummary').textContent=`${(state.unlockedAchievements||[]).length} / ${achievements.length} logros · cada logro añade +1% producción y +4% leche.`;
+    $('achievements').innerHTML=achievements.map(a=>{
+      const unlocked=(state.unlockedAchievements||[]).includes(a.id);
+      return `<div class="achievement ${unlocked?'unlocked':''}"><strong>${unlocked?'🏆':'🔒'} ${a.name}</strong><small>${a.desc}</small><small>${unlocked?'Desbloqueado · +1% producción · +4% leche':'Bloqueado · al desbloquear: +1% producción y +4% leche'}</small></div>`;
+    }).join('');
+  }
+  function checkAchievements() {
+    let changed=false;
+    for(const a of achievements) {
+      if(!(state.unlockedAchievements||[]).includes(a.id) && a.test(state)) {
+        state.unlockedAchievements.push(a.id); changed=true; say('¡Logro desbloqueado: '+a.name+'! +1% producción y +4% leche.');
+      }
+    }
+    if(changed) renderAchievements();
+    return changed;
+  }
+  $('levels').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-level]'); if(!btn)return;
+    const id=btn.dataset.level, level=(state.levels||{})[id]||0, price=level+1;
+    if(!owned(id)||state.sugarLumps<price||level>=20)return;
+    state.sugarLumps-=price;state.levels[id]=level+1;
+    say('Edificio mejorado a nivel '+(level+1)+'. +10% producción por nivel.');render();
+  });
+  $('kittenUpgrades').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-kitten]');if(!btn)return;
+    const k=kittenUpgrades.find(x=>x.id===btn.dataset.kitten);
+    if(!k||state.kittenBought.includes(k.id)||state.cookies<k.cost)return;
+    state.cookies-=k.cost;state.kittenBought.push(k.id);say('¡Mejora de gatito comprada: '+k.name+'!');render();
+  });
+  function updateSugarLumps(now) {
+    if(!state.lastLumpTick) state.lastLumpTick=now;
+    const elapsed=Math.max(0,Math.min(60,(now-state.lastLumpTick)/1000));
+    state.lastLumpTick=now;
+    state.lumpProgress=(state.lumpProgress||0)+elapsed;
+    if(state.lumpProgress>=14400) {
+      const matured=Math.floor(state.lumpProgress/14400);state.lumpProgress%=14400;state.sugarLumps=(state.sugarLumps||0)+matured;state.lumpsHarvested=(state.lumpsHarvested||0)+matured;
+      say('¡Ha madurado '+matured+' sugar lump(s)! Puedes usarlos para subir edificios de nivel.');
+    }
+  }
+    function floatText(text, x, y) {
+    const el=document.createElement('span'); el.className='float'; el.textContent=text;
+    const rect=$('cookieArea').getBoundingClientRect();
+    el.style.left=(x-rect.left)+'px'; el.style.top=(y-rect.top)+'px';
+    $('cookieArea').appendChild(el); setTimeout(()=>el.remove(),850);
+  }
+  $('bigCookie').addEventListener('click', e => {
+    const amount = Number(state.clickPower) || 1;
+    state.cookies = (Number(state.cookies) || 0) + amount;
+    state.baked = (Number(state.baked) || 0) + amount;
+    state.clicks=(state.clicks||0)+1;
+    state.clickedCookies=(state.clickedCookies||0)+amount;
+    floatText('+' + fmt(amount), e.clientX, e.clientY);
+    checkAchievements(); render();
+  });
+  $('buildings').addEventListener('click', e => {
+    const btn=e.target.closest('[data-building]'); if(!btn)return;
+    const b=buildings.find(x=>x.id===btn.dataset.building); if(!b)return;
+    const bundle=buildingBundle(b,purchaseAmount);
+    if(!bundle.count || state.cookies<bundle.total || (purchaseAmount!=='max' && bundle.count!==Number(purchaseAmount)))return;
+    state.cookies-=bundle.total; state.owned[b.id]=owned(b.id)+bundle.count;
+    say(`Has comprado ${bundle.count} ${b.name}${bundle.count===1?'':'s'}.`); checkAchievements(); render();
+  });
+  $('purchaseAmount').addEventListener('change',e=>{
+    purchaseAmount=e.target.value;
+    renderBuildings();
+  });
+  $('upgrades').addEventListener('click', e => {
+    const btn=e.target.closest('[data-upgrade]'); if(!btn)return;
+    const u=upgrades.find(x=>x.id===btn.dataset.upgrade);
+    if(!u||state.boughtUpgrades.includes(u.id)||state.cookies<u.cost)return;
+    state.cookies-=u.cost; state.boughtUpgrades.push(u.id); u.apply(state);
+    say(`Mejora conseguida: ${u.name}.`); checkAchievements(); render();
+  });
+  let currentGoldenEffect='lucky';
+  function showGolden() {
+    const effects=[
+      {id:'lucky',emoji:'✨',name:'Golpe de suerte'},
+      {id:'frenzy',emoji:'⚡',name:'Frenesí'},
+      {id:'click',emoji:'👆',name:'Clic dorado'},
+      {id:'lumps',emoji:'🌟',name:'Bendición dulce'}
+    ];
+    const effect=effects[Math.floor(Math.random()*effects.length)];
+    currentGoldenEffect=effect.id;
+    $('golden').textContent=effect.emoji;
+    $('golden').title=effect.name;
+    $('golden').classList.toggle('red',effect.id==='click');
+    $('golden').style.display='block';
+    goldenTimeout=setTimeout(()=>{ $('golden').style.display='none'; scheduleGolden(); },10000);
+  }
+  function scheduleGolden() {
+    clearTimeout(goldenTimeout);
+    goldenTimeout=setTimeout(showGolden, 45000 + Math.random()*45000);
+  }
+  $('golden').addEventListener('click', () => {
+    if($('golden').style.display==='none')return;
+    $('golden').style.display='none'; clearTimeout(goldenTimeout);
+    state.goldenCount++; state.goldenCountTotal=(state.goldenCountTotal||0)+1;
+    let reward=0, message='';
+    if(currentGoldenEffect==='frenzy') {
+      state.goldenBuffMultiplier=7;state.goldenBuffUntil=Date.now()+30000;
+      message='¡Frenesí! Producción x7 durante 30 segundos.';
+    } else if(currentGoldenEffect==='click') {
+      reward=Math.max(25,state.clickPower*100)*state.goldenMultiplier;
+      gain(reward);message='¡Clic dorado! +'+fmt(reward)+' galletas.';
+    } else if(currentGoldenEffect==='lumps') {
+      reward=Math.max(100,cps()*120)*state.goldenMultiplier;
+      gain(reward);state.lumpProgress=(state.lumpProgress||0)+1800; while(state.lumpProgress>=14400){state.lumpProgress-=14400;state.sugarLumps=(state.sugarLumps||0)+1;state.lumpsHarvested=(state.lumpsHarvested||0)+1;}
+      message='¡Bendición dulce! +'+fmt(reward)+' galletas y 30 minutos de maduración.';
+    } else {
+      reward=Math.max(13,cps()*60,state.clickPower*25)*state.goldenMultiplier;
+      gain(reward);message='¡Golpe de suerte! +'+fmt(reward)+' galletas.';
+    }
+    checkAchievements();say(message);render();scheduleGolden();
+  });
+  function save(silent=false) {
+    try { state.lastSave=Date.now(); localStorage.setItem('cookieClickerLocalSave',JSON.stringify(state)); if(!silent)say('Partida guardada en este navegador.'); }
+    catch(e){ if(!silent)say('No se pudo guardar automáticamente. Usa «Exportar partida».'); }
+  }
+  function load() {
+    try {
+      const raw=localStorage.getItem('cookieClickerLocalSave');
+      if(!raw)return;
+      const parsed=JSON.parse(raw);
+      if(parsed && typeof parsed.cookies==='number' && parsed.owned) {
+        state={...freshState(),...parsed, multipliers:{...freshState().multipliers,...(parsed.multipliers||{})},
+          levels:{...(parsed.levels||{})}, unlockedAchievements:[...(parsed.unlockedAchievements||[])],
+          kittenBought:[...(parsed.kittenBought||[])], sugarLumps:parsed.sugarLumps||0, lumpProgress:parsed.lumpProgress||0,
+          lastLumpTick:parsed.lastLumpTick||Date.now(), clicks:parsed.clicks||0, clickedCookies:parsed.clickedCookies||0,
+          goldenCountTotal:parsed.goldenCountTotal||parsed.goldenCount||0, lumpsHarvested:parsed.lumpsHarvested||parsed.sugarLumps||0,
+          garden:parsed.garden||{plots:[null,null,null,null,null,null],planted:0,harvested:0}};
+        const elapsed=Math.min(4*24*60*60,Math.max(0,(Date.now()-(state.lastSave||Date.now()))/1000));
+        state.lumpProgress=(state.lumpProgress||0)+elapsed; if(state.lumpProgress>=14400){const matured=Math.floor(state.lumpProgress/14400);state.sugarLumps=(state.sugarLumps||0)+matured;state.lumpsHarvested=(state.lumpsHarvested||0)+matured;state.lumpProgress%=14400;}
+        if(elapsed>5 && cps()>0) {
+          const earned=cps()*elapsed;
+          state.cookies+=earned; state.baked+=earned;
+          say(`¡Bienvenido! Has conseguido ${fmt(earned)} galletas mientras no estabas.`);
+        }
+      }
+    } catch(e) { state=freshState(); }
+  }
+  $('saveBtn').addEventListener('click',()=>save());
+  $('exportBtn').addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a');
+    a.href=url;a.download='mi-cookie-clicker.json';a.click();URL.revokeObjectURL(url);
+    say('Partida exportada. Guarda el archivo JSON en un lugar seguro.');
+  });
+  $('importBtn').addEventListener('click',()=>{
+    const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+    input.onchange=()=>{const file=input.files[0];if(!file)return;const reader=new FileReader();
+      reader.onload=()=>{try{const p=JSON.parse(reader.result);if(typeof p.cookies!=='number'||!p.owned)throw Error();
+        state={...freshState(),...p,multipliers:{...freshState().multipliers,...(p.multipliers||{})},
+          levels:{...(p.levels||{})},unlockedAchievements:[...(p.unlockedAchievements||[])],kittenBought:[...(p.kittenBought||[])],
+          sugarLumps:p.sugarLumps||0,lumpProgress:p.lumpProgress||0,lastLumpTick:p.lastLumpTick||Date.now(),
+          clicks:p.clicks||0,clickedCookies:p.clickedCookies||0,goldenCountTotal:p.goldenCountTotal||p.goldenCount||0,
+          lumpsHarvested:p.lumpsHarvested||p.sugarLumps||0,garden:p.garden||{plots:[null,null,null,null,null,null],planted:0,harvested:0}};
+        save(true);render();say('Partida importada correctamente.');
+      }catch(e){say('Ese archivo no parece una partida válida.');}};
+      reader.readAsText(file);};input.click();
+  });
+  $('resetBtn').addEventListener('click',()=>{
+    if(confirm('¿Seguro que quieres borrar todo tu progreso? Esta acción no se puede deshacer.')){
+      state=freshState();save(true);render();say('Partida reiniciada. ¡A hornear!');
+    }
+  });
+  load(); checkAchievements(); render(); scheduleGolden();
+  let lastShopRender=0;
+  setInterval(()=>{
+    const now=Date.now(), elapsed=Math.min(1,(now-lastTick)/1000); lastTick=now;
+    updateSugarLumps(now);
+    const amount=cps()*elapsed;
+    if(amount>0){state.cookies+=amount;state.baked+=amount;}
+    checkAchievements();
+    renderHud();
+    // Las listas de la tienda son grandes: actualizarlas una vez por segundo evita bloquear el navegador.
+    if(now-lastShopRender>=1000){
+      lastShopRender=now;
+      renderBuildings(); renderUpgrades();
+    }
+  },250);
+  setInterval(()=>save(true),10000);
+  window.addEventListener('beforeunload',()=>save(true));
+})();
+</script>
+</body>
+</html>

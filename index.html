@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CODE_MINER — terminal</title>
+  <link rel="stylesheet" href="styles/app.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>CODE_MINER</h1>
+    <p class="subtitle">TERMINAL DE PRODUCCIÓN · build 0.2.0</p>
+    <div class="stats" aria-label="Estadísticas de juego">
+      <div><strong id="total">0</strong><span>Líneas en el banco</span></div>
+      <div><strong id="cps">0</strong><span>Líneas por segundo</span></div>
+      <div><strong id="baked">0</strong><span>Líneas históricas</span></div>
+      <div><strong id="goldenStat">0</strong><span>Eventos atrapados</span></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel click-panel">
+      <h2>TECLADO PRINCIPAL</h2>
+      <p class="message" id="message" role="status" aria-live="polite"></p>
+      <div class="click-area" id="clickArea">
+        <div class="event-status" id="eventStatus" hidden></div>
+        <button class="event" id="eventButton" hidden aria-label="Atrapar evento"></button>
+        <output id="bigCount">0</output>
+        <span>líneas</span>
+        <button class="big-button" id="bigButton" aria-label="Escribir una línea de código">
+          <span>ESC</span><span>F1</span><span>F2</span><span>F3</span><span>⌫</span>
+          <span>TAB</span><span>Q</span><span>W</span><span>E</span><span>R</span>
+          <span>CTRL</span><span>A</span><span>S</span><span>D</span><span>F</span>
+          <span class="space">ESPACIO</span><span>ENTER</span>
+        </button>
+        <p>&gt; pulsa para escribir código</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Mejoras</h2>
+      <p class="note" id="upgradeNote"></p>
+      <div class="upgrades" id="upgrades"></div>
+    </section>
+
+    <section class="panel shop-panel">
+      <h2>Edificios</h2>
+      <div class="controls">
+        <label for="purchaseAmount">Comprar</label>
+        <select id="purchaseAmount">
+          <option value="1">×1</option>
+          <option value="10">×10</option>
+          <option value="100">×100</option>
+          <option value="max">Máximo</option>
+        </select>
+      </div>
+      <div id="buildings" class="scroll-list"></div>
+    </section>
+  </main>
+
+  <section class="secondary-grid">
+    <details class="panel secondary-panel" open>
+      <summary><h2>Progreso</h2></summary>
+      <div class="detail-content">
+        <p>Edificios comprados: <strong id="buildingTotal">0</strong></p>
+        <p>Líneas por clic: <strong id="clickPower">1</strong></p>
+        <p>Eventos atrapados: <strong id="eventCount">0</strong></p>
+      </div>
+    </details>
+    <details class="panel secondary-panel">
+      <summary><h2>☕ Cafés y niveles</h2></summary>
+      <div class="detail-content">
+        <p>Próximo café: <strong id="coffeeProgress">0%</strong></p>
+        <div class="progress"><div id="coffeeBar"></div></div>
+        <p class="note">Los cafés maduran en cuatro horas y suben de nivel los edificios.</p>
+        <div class="scroll-list small-list" id="levels"></div>
+      </div>
+    </details>
+    <details class="panel secondary-panel">
+      <summary><h2>🖥️ Procesadores y placas base</h2></summary>
+      <div class="detail-content">
+        <p>Procesadores: <strong id="processorPercent">0%</strong></p>
+        <p>Multiplicador: <strong id="processorMultiplier">×1,00</strong></p>
+        <p class="note">Los logros aumentan los procesadores; las placas base convierten esa potencia en producción.</p>
+        <div class="scroll-list small-list" id="motherboards"></div>
+      </div>
+    </details>
+    <details class="panel secondary-panel">
+      <summary><h2>🌱 Huerto de dependencias</h2></summary>
+      <div class="detail-content">
+        <p>Paquetes plantados: <strong id="packagesPlanted">0</strong> · Cosechas: <strong id="harvests">0</strong></p>
+        <p class="note">Planta un paquete por 1.000 líneas. Una cosecha da producción y puede mejorar permanentemente el huerto.</p>
+        <div class="garden" id="garden"></div>
+      </div>
+    </details>
+    <details class="panel secondary-panel">
+      <summary><h2>🏆 Logros</h2></summary>
+      <div class="detail-content">
+        <p class="note" id="achievementSummary"></p>
+        <div class="achievements" id="achievements"></div>
+      </div>
+    </details>
+  </section>
+
+  <nav class="utilities" aria-label="Partida">
+    <button id="saveButton">Guardar</button>
+    <button id="exportButton">Exportar partida</button>
+    <button id="importButton">Importar partida</button>
+    <button id="resetButton">Reiniciar partida</button>
+  </nav>
+</body>
+</html>
