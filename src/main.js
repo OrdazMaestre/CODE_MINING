@@ -13,7 +13,7 @@ let state = load() ?? createState();
 let purchaseAmount = '1'; let lastTick = performance.now(); let currentEvent; let eventTimer; let lastProgressionRender = 0;
 function render(now = Date.now()) { checkAchievements(state); renderHud(state, now); renderBuildings(state, purchaseAmount); renderUpgrades(state); renderProgression(state); lastProgressionRender = now; }
 function scheduleEvent() { clearTimeout(eventTimer); eventTimer = setTimeout(showEvent, 45000 + Math.random() * 45000); }
-function showEvent() { currentEvent = randomEvent(); $('eventButton').textContent = currentEvent.icon; $('eventButton').title = currentEvent.name; $('eventButton').hidden = false; eventTimer = setTimeout(() => { $('eventButton').hidden = true; scheduleEvent(); }, 10000); }
+function showEvent() { currentEvent = randomEvent(state); $('eventButton').textContent = currentEvent.icon; $('eventButton').title = currentEvent.name; $('eventButton').hidden = false; eventTimer = setTimeout(() => { $('eventButton').hidden = true; scheduleEvent(); }, 10000); }
 
 $('bigButton').addEventListener('click', event => { const amount = state.clickPower * (state.clickBuffUntil > Date.now() ? state.clickBuff : 1); grant(state, amount); state.clicks++; floatText(`${codeLine(state)}  +${fmt(amount)}`, event.clientX, event.clientY); render(); });
 $('purchaseAmount').addEventListener('change', event => { purchaseAmount = event.target.value; renderBuildings(state, purchaseAmount); });

@@ -101,6 +101,8 @@ La escala mantiene costes aproximadamente 10–15 veces mayores y producción 6�
 
 ## Mejoras
 
+Cada edificio y mejora se identifica con un emoji visible en la tienda. Las mejoras de herramientas se desbloquean al alcanzar 10 y 50 unidades del edificio asociado; el equipo de clic se desbloquea por hitos de clics.
+
 ### Equipo y herramientas
 
 El equipo mejora el clic: teclado de membrana a mecánico, ratón ergonómico, segundo monitor, silla, demasiadas pestañas y teclado predictivo, entre otros. Las herramientas se asocian a cada edificio y multiplican su producción; se desbloquean por hitos de unidades poseídas.
@@ -152,7 +154,7 @@ Más adelante podrán añadirse deuda técnica, tickets de soporte, sprint de re
 
 ## Arquitectura técnica
 
-El prototipo actual está en un único HTML. La primera tarea técnica es dividirlo sin introducir framework:
+El proyecto está dividido en módulos ES nativos, sin introducir framework:
 
 ```text
 index.html
@@ -176,7 +178,7 @@ Se usarán módulos ES nativos. JSX/React no es necesario en esta fase: solo se 
 
 1. **Base modular — completada:** `index.html`, `styles/app.css` y módulos ES bajo `src/`; se conserva guardado nuevo, importación, exportación y producción offline sin migrar partidas antiguas. Se mantienen clic, compra, producción, eventos, progreso, cafés/niveles, procesadores/placas base, huerto de dependencias y logros.
 2. **Vertical slice informático — completada:** interfaz de terminal retro, teclado, líneas flotantes, Binario, BASIC y HTML, LPS y los eventos Estimulantes, CLODEX-PRO y Pull request aceptado.
-3. **Núcleo completo:** 22 edificios, mejoras de equipo y herramientas, procesadores/placas base, gatos/café +1 %, logros y todos los eventos principales.
+3. **Núcleo completo — completada:** 22 edificios con representación visual y líneas temáticas; equipo de clic, dos herramientas por edificio desbloqueadas por hitos, mejoras recurrentes de gatos y café (+1 % cada una), placas base, logros ampliados y cinco eventos temporales.
 4. **Progresión avanzada:** Fork, estrellas, deuda técnica y los sistemas opcionales que se decida incluir.
 5. **Pulido UX/UI:** responsive, accesibilidad, rendimiento, animaciones, feedback y sonido opcional. Sin publicación ni backend.
 

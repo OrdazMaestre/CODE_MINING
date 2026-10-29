@@ -10,12 +10,17 @@ export function bundle(state, building, quantity) {
   return { count, total };
 }
 export function lps(state, now = Date.now()) {
-  const base = buildings.reduce((sum, building) => sum + owned(state, building.id) * building.cps * (state.multipliers[building.id] || 1) * (1 + (state.levels[building.id] || 0) * .1), 0);
+  const base = buildings.reduce((sum, building) => {
+    const trend = state.trendingBuilding === building.id && state.trendingBuffUntil > now ? 5 : 1;
+    return sum + owned(state, building.id) * building.cps * (state.multipliers[building.id] || 1) * (1 + (state.levels[building.id] || 0) * .1) * trend;
+  }, 0);
   const processorPercent = (state.unlockedAchievements?.length || 0) * 4;
   const processorMultiplier = motherboards.filter(board => state.motherboardBought?.includes(board.id)).reduce((multiplier, board) => multiplier * (1 + processorPercent / 100 * board.factor), 1);
   const achievementMultiplier = 1 + (state.unlockedAchievements?.length || 0) * .01;
   const gardenMultiplier = 1 + (state.garden?.permanentUpgrades || 0) * .05;
-  return base * processorMultiplier * achievementMultiplier * gardenMultiplier * (state.eventBuffUntil > now ? state.eventBuff : 1);
+  return base * processorMultiplier * achievementMultiplier * gardenMultiplier * (state.globalMultiplier || 1)
+    * (state.eventBuffUntil > now ? state.eventBuff : 1)
+    * (state.hotfixBuffUntil > now ? state.hotfixBuff : 1);
 }
 export function grant(state, amount) { if (Number.isFinite(amount) && amount > 0) { state.currency += amount; state.total += amount; } }
 export function buyBuilding(state, building, quantity) { const purchase = bundle(state, building, quantity); if (!purchase.count || purchase.total > state.currency || (quantity !== 'max' && purchase.count !== Number(quantity))) return null; state.currency -= purchase.total; state.owned[building.id] += purchase.count; return purchase; }
@@ -26,6 +31,7 @@ export function applyUpgrade(state, upgrade) {
   if (effect.clickAdd) state.clickPower += effect.clickAdd;
   if (effect.clickMultiplier) state.clickPower *= effect.clickMultiplier;
   if (effect.building) state.multipliers[effect.building] *= 2;
+  if (effect.globalMultiplier) state.globalMultiplier = (state.globalMultiplier || 1) * effect.globalMultiplier;
   if (effect.eventMultiplier) state.eventMultiplier = effect.eventMultiplier;
   return true;
 }
