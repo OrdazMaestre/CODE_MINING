@@ -1,5 +1,20 @@
 # CODE_MINER
 
+## Iniciar el servidor y jugar en localhost
+
+Abre la terminal, ve a la carpeta del proyecto y arranca un servidor local:
+
+```bat
+cd /d "C:\ruta\CODE_MINING"
+py -m http.server 8000
+```
+
+Si `py` no está disponible, prueba `python -m http.server 8000`. Deja esa ventana abierta mientras juegas. Después, abre este enlace en el navegador: [http://localhost:8000/](http://localhost:8000/). También puedes abrirlo desde otra ventana de CMD con:
+
+```bat
+start http://localhost:8000/
+```
+
 ## Informe de diseño consolidado
 
 ### Concepto

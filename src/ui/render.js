@@ -1,7 +1,7 @@
 import { buildings } from '../data/buildings.js';
 import { upgrades } from '../data/upgrades.js';
 import { achievements, motherboards, totalBuildings } from '../data/progression.js';
-import { bundle, lps, nextCost, owned } from '../engine/economy.js';
+import { buildingLps, buildingUnitLps, bundle, lps, nextCost, owned } from '../engine/economy.js';
 import { coffeePercent } from '../engine/progression.js';
 
 const $ = id => document.getElementById(id);
@@ -12,6 +12,12 @@ export const fmt = value => {
   let i = 0; while (value >= 1000 && i < units.length - 1) { value /= 1000; i++; }
   return `${value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value.toFixed(2)}${units[i]}`;
 };
+const buildingRateText = (state, building, now) => {
+  const count = owned(state, building.id);
+  const total = buildingLps(state, building, now);
+  const unitRate = fmt(count ? total / count : buildingUnitLps(state, building, now)).replace('.', ',');
+  return `CPS: +${unitRate} líneas/s por unidad\nTotal: ${fmt(total).replace('.', ',')} líneas/s`;
+};
 export function codeLine(state) {
   const sources = buildings.filter((building, index) => index === 0 || owned(state, building.id) > 0);
   const weighted = sources.flatMap(building => Array(Math.max(1, Math.ceil(Math.log2(owned(state, building.id) + 1)))).fill(building));
@@ -21,6 +27,10 @@ export function codeLine(state) {
 export function renderHud(state, now) {
   $('total').textContent = fmt(state.currency); $('cps').textContent = fmt(lps(state, now)); $('baked').textContent = fmt(state.total); $('goldenStat').textContent = state.eventsCaught;
   $('bigCount').textContent = fmt(state.currency);
+  buildings.forEach(building => {
+    const rate = $(`building-rate-${building.id}`);
+    if (rate) rate.textContent = buildingRateText(state, building, now);
+  });
   const statuses = [];
   if (state.eventBuffUntil > now) statuses.push(`CLODEX-PRO: LPS ×7 (${Math.ceil((state.eventBuffUntil - now) / 1000)}s)`);
   if (state.clickBuffUntil > now) statuses.push(`ESTIMULANTES: clic ×777 (${Math.ceil((state.clickBuffUntil - now) / 1000)}s)`);
@@ -36,7 +46,7 @@ export function renderBuildings(state, purchaseAmount) {
   $('buildings').innerHTML = buildings.map(building => {
     const purchase = bundle(state, building, purchaseAmount); const allowed = purchase.count && purchase.total <= state.currency && (purchaseAmount === 'max' || purchase.count === Number(purchaseAmount));
     const shownCost = purchase.count ? purchase.total : nextCost(state, building);
-    return `<button class="building" data-building="${building.id}" ${allowed ? '' : 'disabled'}><span class="emoji">${building.emoji}</span><span><span class="name">${building.name}</span><span class="desc">${building.desc}</span><span class="owned">Posees: ${owned(state, building.id)}</span></span><span class="cost">${fmt(shownCost)}<small>${purchaseAmount === 'max' ? `×${purchase.count || 0}` : `×${purchaseAmount}`}</small></span></button>`;
+    return `<button class="building" data-building="${building.id}" ${allowed ? '' : 'disabled'}><span class="emoji">${building.emoji}</span><span><span class="name">${building.name}</span><span class="building-rate" id="building-rate-${building.id}">${buildingRateText(state, building, Date.now())}</span><span class="desc">${building.desc}</span><span class="owned">Posees: ${owned(state, building.id)}</span></span><span class="cost">${fmt(shownCost)}<small>${purchaseAmount === 'max' ? `×${purchase.count || 0}` : `×${purchaseAmount}`}</small></span></button>`;
   }).join('');
 }
 export function renderUpgrades(state) {
