@@ -14,7 +14,7 @@ Si `py` no está disponible, prueba `python -m http.server 8000`. Deja esa venta
 ```bat
 start http://localhost:8000/
 ```
-
+ 
 ## Informe de diseño consolidado
 
 ### Concepto
